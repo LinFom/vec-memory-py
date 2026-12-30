@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆库 · 只读诊断</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#152d43;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1020px;margin:auto;padding:5vh 4vw}header,.line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:30px;letter-spacing:.04em;margin:8px 0}h2{font-size:18px;margin:0 0 12px}small,p,summary{color:#526982}
+strong{color:#12695c;background:#daf2e9;border-radius:20px;padding:4px 14px;font-size:13px}
+section{background:white;border:1px solid #dce4ea;border-radius:16px;padding:24px;margin:20px 0}
+input,button,select{font:inherit;border-radius:8px;padding:10px 14px;border:1px solid #bbcbd7;min-width:0}input, label{flex:1 1 160px}button{background:#125e59;color:white;border:none;cursor:pointer}button:hover{background:#084943}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+article{padding:14px;background:#f5f8fa;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}b{display:block;font-size:23px}summary{cursor:pointer}output{display:block;margin-top:10px;color:#17695f}
+@media(max-width:520px){section{padding:16px}button,input,select{width:100%}}
+
+#findings article{border-left:4px solid #7894aa;padding:10px 14px}
+#findings .warning{border-color:#c58417;background:#fff7e6}
+#findings .error{border-color:#c44137;background:#fff0ed}
+#findings small{display:block;white-space:pre-wrap}
+#graph-view button{background:#e1eee9;color:#10554c;text-align:left;margin:3px;padding:5px 10px;overflow-wrap:anywhere}
+#graph-view button[aria-pressed="true"]{background:#115c56;color:white}
+#graph-view article{border:1px solid #dae5ed}
+#graph-view .record{background:#fffbef}
+#graph-view h3{margin:15px 0 5px}
+#graph-view details{margin-top:8px}
+.line>*{min-width:0}
+</style>
+<main>
+<header><div><small>VEC MEMORY　 /　 本地服务</small><h1>记忆库诊断</h1></div><strong>只读模式</strong></header>
+<section><h2>空间自检</h2>
+<form class="line" id="check"><input id="space" aria-label="空间 ID" placeholder="空间 ID" required><input id="token" type="password" autocomplete="off" aria-label="访问令牌" placeholder="访问令牌" required><button>运行检查</button></form>
+<output id="status" aria-live="polite">输入当前空间和令牌，检查数据库完整性与索引状态。</output>
+<div id="metrics"></div><div id="findings"></div></section>
+<section><h2>回忆追查</h2><p>使用当前快照模拟本地混合召回。不会生成采用回执或改变记忆。</p>
+<form id="trace" class="line"><select id="kind" aria-label="会话类型"><option value="private">私聊</option><option value="group">群聊</option><option value="game">游戏</option><option value="channel">频道</option></select>
+<input id="sid" placeholder="会话范围 ID" aria-label="会话范围 ID" required><input id="q" placeholder="输入关键词" aria-label="关键词" required><button>预览召回</button></form>
+<output id="result" aria-live="polite"></output><div id="items"></div></section>
+<section><h2>会话关系</h2><p>按回复和明确提及统计互动。关系和态度单独列出，候选说法仍需核实。</p>
+<form id="graph" class="line"><select id="gkind" aria-label="关系会话类型"><option value="group">群聊</option><option value="private">私聊</option><option value="game">游戏</option><option value="channel">频道</option></select>
+<input id="gid" placeholder="会话范围 ID" aria-label="关系会话 ID" required>
+<select id="period" aria-label="统计范围"><option value="90">近 90 天</option><option value="30">近 30 天</option><option value="0">全部时间</option></select>
+<button>查看关系</button></form>
+<output id="graph-result" aria-live="polite"></output>
+<div id="graph-view"></div></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+el('space').value = new URLSearchParams(location.search).get('space') || '';
+function put(root,tag,value){const node=document.createElement(tag);node.textContent=value;root.append(node);return node}
+let generation=0;
+function clearView(){generation++;for(const key of ['status','metrics','result','items','findings','graph-result','graph-view']) el(key).replaceChildren()}
+for(const id of ['token','space'])el(id).oninput=clearView;
+async function call(route,body,base='/doctor'){
+ const response=await fetch('/api/v1/spaces/'+encodeURIComponent(el('space').value.trim())+base+route,
+ {method:body?'POST':'GET',headers:{Authorization:'Bearer '+el('token').value,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(!response.ok)throw Error(({401:'访问令牌无效',403:'没有此空间的访问权限',400:'请检查输入内容'})[response.status]||'检查失败，HTTP '+response.status);
+ return response.json()
+}
+el('check').onsubmit=async e=>{
+ e.preventDefault();clearView();const g=generation;el('status').textContent='正在核对 SQLite 数据页…';
+ try{const r=await call('');if(g!==generation)return;
+ el('status').textContent=(r.integrity==='ok'?'数据库完整性检查通过':'数据库异常，建议核对备份')+' · '+(r.fts?'已检测到全文索引':'缺少全文索引，正在使用会话扫描')+(r.vectors.error?' · 向量索引不可用':'')+(r.pending?' · 存在待处理消息':'');
+ for(const [k,v] of Object.entries({'消息':r.messages,'实体':r.entities,'新写入事实':r.claims,'待处理':r.pending,'可用向量':r.vectors.count||0})){
+ put(put(el('metrics'),'article',k),'b',v.toLocaleString())}
+ for(const issue of r.checks||[]){
+   const box=put(el('findings'),'article','');box.className=issue.level;
+   put(box,'div',({info:'说明',warning:'注意',error:'异常'})[issue.level]+' · '+issue.title);
+   put(box,'small',issue.impact);
+   const d=put(box,'details','');put(d,'summary','检查依据');
+   put(d,'small',issue.code+' '+JSON.stringify(issue.evidence,null,2))
+ }
+ }catch(err){if(g===generation)el('status').textContent=err.message}
+};
+el('trace').onsubmit=async e=>{
+ e.preventDefault();if(!el('check').reportValidity())return;
+ const g=generation;el('items').replaceChildren();el('result').textContent='正在查询…';
+ try{const r=await call('/preview',{scope:{kind:el('kind').value,id:el('sid').value},query:el('q').value,limit:8});
+ if(g!==generation)return;
+ const d=r.debug;
+ el('result').textContent='检查事实 '+d.claimsChecked+' 条，关键词不符 '+d.queryMismatch+' 条。旧事实与事件命中 '+d.historyMatched+' 条。检查原文 '+d.messagesChecked+' 条，排除非用户消息 '+d.otherRole+' 条。向量候选 '+d.vectorCandidates+' 条。返回 '+r.items.length+' 条。';
+ for(const item of r.items){
+ const box=put(el('items'),'article','');put(box,'small',({working:'用户原话',profile:'人物资料',subject:item.origin==='impression'?'主观印象':'事物观察',historical:'历史导入',scene:'场景印象',recent:'近期记忆',episodic:'历史事件',semantic:'已写入事实'})[item.layer]||item.layer);put(box,'div',item.text);
+ const detail=put(box,'details','');put(detail,'summary','查看依据');
+ for(const ref of item.sourceRefs)put(detail,'div',ref.type+' · '+ref.id+(ref.fromTs?' · '+new Date(ref.fromTs).toLocaleString():''))}
+ }catch(err){if(g===generation)el('result').textContent=err.message}
+};
+let graphRequest=0;
+el('graph').onsubmit=async e=>{
+ e.preventDefault();if(!el('check').reportValidity())return;
+ const scope={kind:el('gkind').value,id:el('gid').value.trim()};
+ const days=Number(el('period').value),g=generation,seq=++graphRequest;
+ const view=el('graph-view'),out=el('graph-result');
+ view.replaceChildren();out.textContent='正在读取关系和互动…';
+ const valid=()=>g===generation&&seq===graphRequest;
+ try{
+  const r=await call('/graph',{scope,from:days?Date.now()-days*86400000:0},'');
+  if(!valid())return;
+  const actors=r.nodes.filter(n=>n.type==='person').sort((a,b)=>b.activity-a.activity);
+  const nodes=new Map(r.nodes.map(n=>[n.id,n]));
+  const relations=r.edges.filter(e=>e.record);
+  out.textContent=actors.length+' 人 · '+relations.length+' 条关系或态度 · '+r.sources[0].stats.unresolvedReplies+' 条回复缺少可核对的原文';
+  if(!actors.length)return;
+  const filter=put(view,'input','');filter.placeholder='筛选名称或账号';filter.setAttribute('aria-label','筛选人物');
+  const menu=put(view,'div',''),detail=put(view,'div','');
+  function show(person){
+   detail.replaceChildren();
+   put(detail,'h3',person.label+' · '+person.accounts.join(' / '));
+   const edges=r.edges.filter(e=>e.source===person.id||e.target===person.id).sort((a,b)=>Number(!!b.record)-Number(!!a.record)||b.count-a.count);
+   for(const edge of edges.slice(0,80)){
+    const a=nodes.get(edge.source),b=nodes.get(edge.target),row=edge.record;
+    const box=put(detail,'article','');
+    if(row){
+     box.className='record';
+     const label=row.kind==='attitude'?'主观态度':'关系陈述';
+     put(box,'small',label+' · '+(row.status==='candidate'?'待确认':'已确认')+(row.conflicts.length?' · 存在不同说法':''));
+     put(box,'div',a.label+' → '+b.label+' · '+(row.negated?'否认 · ':'')+row.statement);
+    }else{
+     put(box,'div',edge.type==='appearance'?a.label+' 在此发言 '+edge.count+' 次':a.label+' → '+b.label+' · 互动 '+edge.count+' 次')
+    }
+    if(edge.evidence?.length){
+     const d=put(box,'details','');put(d,'summary','查看原文依据');let loading=false;
+     d.ontoggle=async()=>{
+      if(!d.open||loading)return;
+      loading=true;
+      try{
+       const data=await call('/graph-evidence',{scope,ids:edge.evidence.slice(0,8)},'');
+       if(!valid())return;
+       for(const m of data.messages)put(d,'p',m.actorId+' · '+new Date(m.timestamp).toLocaleString()+' '+m.text.slice(0,500));
+       if(!data.messages.length)put(d,'p','没有可见原文。')
+      }catch(err){put(d,'p',err.message)}
+     }
+    }
+   }
+   if(edges.length>80)put(detail,'small','仅展示前 80 条，关系陈述优先。')
+  }
+  function list(){
+   menu.replaceChildren();detail.replaceChildren();
+   const q=filter.value.trim().toLowerCase();
+   const matches=actors.filter(n=>[n.label,...n.accounts].some(v=>v.toLowerCase().includes(q)));
+   for(const n of matches.slice(0,24)){
+    const btn=put(menu,'button',n.label+' · '+n.activity);btn.title=n.accounts.join(' / ');
+    btn.onclick=()=>{for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===btn));show(n)}
+   }
+   if(matches.length>24)put(menu,'small','显示前 24 人，可输入账号筛选。');
+   if(matches.length)menu.querySelector('button').click()
+  }
+  filter.oninput=list;list()
+ }catch(err){if(valid())out.textContent=err.message}
+};
+</script></html>

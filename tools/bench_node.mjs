@@ -1,0 +1,10 @@
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
+const [source,root]=process.argv.slice(2);
+const load=name=>import(pathToFileURL(path.join(source,'src','standalone',name+'.mjs')));
+const {createStandaloneServer}=await load('server');
+const {createSpaceEngine}=await load('engine');
+const s=createStandaloneServer({root,engineFactory:options=>createSpaceEngine({...options,maintenance:true})});
+s.server.listen(0,'127.0.0.1',()=>process.stdout.write('PORT '+s.server.address().port+'\n'));
+process.stdin.once('data',async()=>{await s.close();process.exit(0)});
+process.stdin.resume();

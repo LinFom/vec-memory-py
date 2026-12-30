@@ -1,0 +1,459 @@
+[
+  {
+    "key": "embedBaseURL",
+    "label": "嵌入服务地址",
+    "group": "嵌入模型",
+    "type": "url"
+  },
+  {
+    "key": "embedApiKey",
+    "label": "嵌入 API Key",
+    "group": "嵌入模型",
+    "type": "secret"
+  },
+  {
+    "key": "embedModel",
+    "label": "嵌入模型名称",
+    "group": "嵌入模型",
+    "type": "string"
+  },
+  {
+    "key": "embedDimensions",
+    "label": "嵌入维度（空表示由模型决定）",
+    "group": "嵌入模型",
+    "type": "integer",
+    "min": 1,
+    "max": 65536,
+    "empty": true
+  },
+  {
+    "key": "embedBatchSize",
+    "label": "每批嵌入条数",
+    "group": "嵌入模型",
+    "type": "integer",
+    "min": 1,
+    "max": 128
+  },
+  {
+    "key": "embedTimeoutMs",
+    "label": "嵌入超时（毫秒）",
+    "group": "嵌入模型",
+    "type": "integer",
+    "min": 1000,
+    "max": 600000
+  },
+  {
+    "key": "llmEndpointKind",
+    "label": "整理模型运行位置",
+    "group": "整理模型",
+    "type": "select",
+    "options": [
+      [
+        "",
+        "未配置"
+      ],
+      [
+        "local",
+        "本机"
+      ],
+      [
+        "external",
+        "外部服务"
+      ]
+    ]
+  },
+  {
+    "key": "llmBaseURL",
+    "label": "整理模型服务地址",
+    "group": "整理模型",
+    "type": "url"
+  },
+  {
+    "key": "llmApiKey",
+    "label": "整理 API Key",
+    "group": "整理模型",
+    "type": "secret"
+  },
+  {
+    "key": "llmModel",
+    "label": "整理模型名称",
+    "group": "整理模型",
+    "type": "string"
+  },
+  {
+    "key": "injectEnabled",
+    "label": "允许向对话提供记忆",
+    "group": "采用与召回",
+    "type": "boolean"
+  },
+  {
+    "key": "rememberEnabled",
+    "label": "允许模型直接记忆",
+    "group": "采用与召回",
+    "type": "boolean",
+    "fallback": true
+  },
+  {
+    "key": "recentMemoryShares",
+    "label": "近期记忆来源与目标会话配对 JSON",
+    "group": "采用与召回",
+    "type": "string"
+  },
+  {
+    "key": "recentMemoryDays",
+    "label": "主动记录近期召回基准（天）",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 3650
+  },
+  {
+    "key": "shadowMode",
+    "label": "检索影子模式",
+    "group": "采用与召回",
+    "type": "boolean"
+  },
+  {
+    "key": "topK",
+    "label": "检索结果上限",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "recallPolicyMode",
+    "label": "检索重排模式",
+    "group": "采用与召回",
+    "type": "select",
+    "options": [
+      [
+        "off",
+        "关闭（默认）"
+      ],
+      [
+        "shadow",
+        "影子（只算不排）"
+      ],
+      [
+        "enabled",
+        "启用"
+      ]
+    ]
+  },
+  {
+    "key": "recallPolicyWeights",
+    "label": "重排权重 JSON（空=免调权 RRF）",
+    "group": "采用与召回",
+    "type": "string"
+  },
+  {
+    "key": "recallExposureWindow",
+    "label": "曝光降权窗口（轮）",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 16
+  },
+  {
+    "key": "recallExposureDecay",
+    "label": "曝光降权系数",
+    "group": "采用与召回",
+    "type": "number",
+    "min": 0.01,
+    "max": 1
+  },
+  {
+    "key": "rerankEnabled",
+    "label": "启用外部精排",
+    "group": "采用与召回",
+    "type": "boolean"
+  },
+  {
+    "key": "rerankBaseURL",
+    "label": "精排服务地址",
+    "group": "采用与召回",
+    "type": "url"
+  },
+  {
+    "key": "rerankApiKey",
+    "label": "精排 API Key",
+    "group": "采用与召回",
+    "type": "secret"
+  },
+  {
+    "key": "rerankModel",
+    "label": "精排模型名称",
+    "group": "采用与召回",
+    "type": "string"
+  },
+  {
+    "key": "rerankTimeoutMs",
+    "label": "精排超时（毫秒，≤800）",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 800
+  },
+  {
+    "key": "rerankTopN",
+    "label": "精排候选上限（0=全部）",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 0,
+    "max": 200
+  },
+  {
+    "key": "injectPerPerson",
+    "label": "每人印象条数",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 30
+  },
+  {
+    "key": "injectTotal",
+    "label": "印象总条数",
+    "group": "采用与召回",
+    "type": "integer",
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "injectThreshold",
+    "label": "向量相关性阈值",
+    "group": "采用与召回",
+    "type": "number",
+    "min": 0,
+    "max": 1
+  },
+  {
+    "key": "injectMode",
+    "label": "相关性处理",
+    "group": "采用与召回",
+    "type": "select",
+    "options": [
+      [
+        "boost",
+        "相关时优先"
+      ],
+      [
+        "hard",
+        "达到阈值才采用"
+      ]
+    ]
+  },
+  {
+    "key": "profilePolicy",
+    "label": "人物档案跨场合策略",
+    "group": "采用与召回",
+    "type": "select",
+    "options": [
+      [
+        "",
+        "沿用当前兼容策略"
+      ],
+      [
+        "same-scope",
+        "仅本场合"
+      ],
+      [
+        "group-peers",
+        "本场合及其他群"
+      ],
+      [
+        "all",
+        "所有场合（含私聊来源）"
+      ]
+    ]
+  },
+  {
+    "key": "crossChatEnabled",
+    "label": "启用跨会话近况",
+    "group": "跨会话近况",
+    "type": "boolean"
+  },
+  {
+    "key": "crossChatInPrivate",
+    "label": "私聊采用其他会话近况",
+    "group": "跨会话近况",
+    "type": "boolean"
+  },
+  {
+    "key": "crossChatInGroup",
+    "label": "群聊采用其他群的近况",
+    "group": "跨会话近况",
+    "type": "boolean"
+  },
+  {
+    "key": "crossChatIncludePrivate",
+    "label": "允许私聊作为近况来源",
+    "group": "跨会话近况",
+    "type": "boolean"
+  },
+  {
+    "key": "crossChatMinutes",
+    "label": "近况时间窗（分钟）",
+    "group": "跨会话近况",
+    "type": "integer",
+    "min": 1,
+    "max": 1440
+  },
+  {
+    "key": "crossChatMaxChats",
+    "label": "近况来源会话上限",
+    "group": "跨会话近况",
+    "type": "integer",
+    "min": 1,
+    "max": 20
+  },
+  {
+    "key": "autoIndexEnabled",
+    "label": "启用自动索引",
+    "group": "自动处理",
+    "type": "boolean",
+    "restart": true
+  },
+  {
+    "key": "autoIndexIntervalMin",
+    "label": "索引间隔（分钟，0 停止定时索引）",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 0,
+    "max": 10080,
+    "restart": true
+  },
+  {
+    "key": "consolidateEnabled",
+    "label": "启用事件自动整理",
+    "group": "自动处理",
+    "type": "boolean",
+    "restart": true
+  },
+  {
+    "key": "sceneCultureEnabled",
+    "label": "自动整理渠道印象",
+    "group": "自动整理",
+    "type": "boolean",
+    "restart": true
+  },
+  {
+    "key": "reminderTimeZone",
+    "label": "自然约定日期时区（IANA，如 Asia/Hong_Kong）",
+    "group": "自动整理",
+    "type": "string",
+    "fallback": "UTC"
+  },
+  {
+    "key": "consolidateIntervalMin",
+    "label": "整理间隔（分钟，0 使用服务默认）",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 0,
+    "max": 10080,
+    "restart": true
+  },
+  {
+    "key": "consolidateWindowMsgs",
+    "label": "每个整理窗口消息上限",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 1,
+    "max": 2000
+  },
+  {
+    "key": "consolidateMaxWindowsPerRun",
+    "label": "每轮整理窗口上限",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "consolidateMaxTokens",
+    "label": "整理输出 token 上限",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 100,
+    "max": 64000
+  },
+  {
+    "key": "consolidateThinkingMode",
+    "label": "整理思考模式（需端点支持 thinking.type）",
+    "group": "自动处理",
+    "type": "select",
+    "options": [
+      [
+        "auto",
+        "端点默认"
+      ],
+      [
+        "disabled",
+        "关闭思考"
+      ],
+      [
+        "enabled",
+        "开启思考"
+      ]
+    ]
+  },
+  {
+    "key": "consolidateTimeoutMs",
+    "label": "整理超时（毫秒）",
+    "group": "自动处理",
+    "type": "integer",
+    "min": 1000,
+    "max": 1200000
+  },
+  {
+    "key": "subjectMemoryEnabled",
+    "label": "启用主体自动观察提取",
+    "group": "自动处理",
+    "type": "boolean",
+    "fallback": false
+  },
+  {
+    "key": "layerMaintenance",
+    "label": "整理时维护事件层",
+    "group": "事件生命周期",
+    "type": "boolean"
+  },
+  {
+    "key": "eventAutoEmbed",
+    "label": "允许新事件自动嵌入",
+    "group": "事件生命周期",
+    "type": "boolean"
+  },
+  {
+    "key": "promoteHits",
+    "label": "升长期所需采用次数",
+    "group": "事件生命周期",
+    "type": "integer",
+    "min": 1,
+    "max": 10000
+  },
+  {
+    "key": "retireDays",
+    "label": "无采用事件的回收时间锚点（天）",
+    "group": "事件生命周期",
+    "type": "integer",
+    "min": 1,
+    "max": 36500
+  },
+  {
+    "key": "consolidateInjectCount",
+    "label": "近期事件采用条数",
+    "group": "事件生命周期",
+    "type": "integer",
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "consolidateEventRelatedCount",
+    "label": "相关事件采用条数",
+    "group": "事件生命周期",
+    "type": "integer",
+    "min": 1,
+    "max": 100
+  }
+]
