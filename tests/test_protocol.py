@@ -202,3 +202,27 @@ def test_surface_ownership_and_contact_candidates(db):
             ).status_code
             == 400
         )
+
+
+def test_qq_directory_alias_updates_without_duplicate_people(db):
+    c = client(db)
+    c.put(
+        URL + "entities/legacy", json={"displayName": "A", "aliases": ["12345"]}
+    ).raise_for_status()
+    c.put(URL + "entities/12345", json={"displayName": "B"}).raise_for_status()
+    assert c.put(URL + "entities/c", json={"aliases": ["12345"]}).status_code == 409
+    c.post(
+        URL + "messages", json={"messages": [{**MSG, "actorId": "12345"}]}
+    ).raise_for_status()
+    assert (
+        c.post(URL + "memories", json={**FACT, "actorId": "12345"}).json()["speaker"]
+        == "B"
+    )
+    c.put(URL + "entities/qq:67890", json={"displayName": "C"}).raise_for_status()
+    c.put(URL + "entities/67890", json={"displayName": "D"}).raise_for_status()
+    with connect(db, "demo", readonly=True) as con:
+        people = {
+            k: json.loads(raw) for k, raw in con.execute("SELECT id,data FROM entities")
+        }
+        assert set(people) == {"legacy", "qq:67890"}
+        assert people["qq:67890"]["aliases"] == ["67890"]

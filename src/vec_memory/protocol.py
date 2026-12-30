@@ -64,10 +64,27 @@ def chat_key(body):
     return s["kind"] + ":" + s["id"]
 
 
+def account_key(db, key):
+    # Imported directories may use qq:<number> as the ID or as a bound alias.
+    if not key.isascii() or not key.isdigit():
+        return key
+    rows = db.execute(
+        """SELECT id FROM entities e WHERE id IN (?,?) OR
+            EXISTS(SELECT 1 FROM json_each(e.data,'$.aliases') WHERE value IN (?,?))
+            LIMIT 2""",
+        (key, "qq:" + key, key, "qq:" + key),
+    ).fetchall()
+    if len(rows) > 1:
+        raise ProtocolError("ENTITY_ALIAS_CONFLICT", "Ambiguous account binding", 409)
+    return rows[0][0] if rows else key
+
+
 def entity(db, key, body):
     key = string(key)
     with db:
         db.execute("BEGIN IMMEDIATE")
+        incoming = key
+        key = account_key(db, key)
         existing = db.execute("SELECT data FROM entities WHERE id=?", (key,)).fetchone()
         data = (
             json.loads(existing[0])
@@ -85,6 +102,8 @@ def entity(db, key, body):
                 "INVALID_ENTITY",
             )
             data[field] = list(dict.fromkeys(data.get(field, []) + values))
+        if incoming != key and incoming not in data["aliases"]:
+            data["aliases"].append(incoming)
         for candidate in [key, *data["aliases"]]:
             if db.execute(
                 """SELECT 1 FROM entities e WHERE id<>? AND
@@ -97,7 +116,7 @@ def entity(db, key, body):
         db.execute(
             "INSERT OR REPLACE INTO entities VALUES(?,?)", (key, json.dumps(data))
         )
-        return {"entityId": key, "label": data["displayName"]}
+        return {"entityId": incoming, "label": data["displayName"]}
 
 
 def remember(db, body):
@@ -135,7 +154,9 @@ def remember(db, body):
             ),
             "INVALID_KIND",
         )
-        person = db.execute("SELECT data FROM entities WHERE id=?", (actor,)).fetchone()
+        person = db.execute(
+            "SELECT data FROM entities WHERE id=?", (account_key(db, actor),)
+        ).fetchone()
         check(person, "UNKNOWN_ENTITY")
         slot = body.get("attr") or body.get("itemKey") or body.get("aspect") or ""
         check(isinstance(slot, str) and (kind != "trait" or bool(slot.strip())))
